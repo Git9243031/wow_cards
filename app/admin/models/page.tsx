@@ -102,7 +102,7 @@ export default function ModelsPage() {
             ].map(({ key, label }) => (
               <div key={key}>
                 <label className="block text-sm text-gray-400 mb-1">{label}</label>
-                <input type="number" value={(config as any)[key]}
+                <input type="number" value={(config as any)[key] ?? ''}
                   onChange={(e) => setConfig({ ...config, [key]: Number(e.target.value) })}
                   className="w-32 bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-500"
                 />
@@ -110,7 +110,7 @@ export default function ModelsPage() {
             ))}
             <div>
               <label className="block text-sm text-gray-400 mb-1">Admin Chat ID (уведомления)</label>
-              <input value={config.adminChatId}
+              <input value={config.adminChatId ?? ''}
                 onChange={(e) => setConfig({ ...config, adminChatId: e.target.value })}
                 className="w-56 bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-500"
               />

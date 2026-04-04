@@ -3,7 +3,7 @@
 // =============================================================================
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, Suspense } from 'react'
 
 export default function MiniAppLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
@@ -16,7 +16,13 @@ export default function MiniAppLayout({ children }: { children: React.ReactNode 
   return (
     <div className="bg-[#1a1a2e] text-white min-h-screen font-sans">
       <main className="max-w-md mx-auto min-h-screen flex flex-col">
-        {children}
+        <Suspense fallback={
+          <div className="flex items-center justify-center min-h-screen">
+            <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+          </div>
+        }>
+          {children}
+        </Suspense>
       </main>
     </div>
   )
