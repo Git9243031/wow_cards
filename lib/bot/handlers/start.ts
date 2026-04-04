@@ -9,6 +9,7 @@ import { nanoid } from 'nanoid';
 export function registerStartHandler(bot: Telegraf<BotContext>) {
 
   bot.start(async (ctx) => {
+    try {
     const tgUser  = ctx.from;
     if (!tgUser) return;
 
@@ -116,6 +117,10 @@ export function registerStartHandler(bot: Telegraf<BotContext>) {
         },
       }
     );
+    } catch (err: unknown) {
+      console.error('[Start Handler Error]', err instanceof Error ? err.message : err);
+      await ctx.reply('Ошибка: ' + (err instanceof Error ? err.message : String(err)));
+    }
   });
 }
 
