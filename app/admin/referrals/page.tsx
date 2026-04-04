@@ -1,3 +1,4 @@
+export const dynamic = 'force-dynamic'
 import AdminSidebar from '@/components/admin/AdminSidebar'
 import { adminDb } from '@/lib/firebase/admin'
 
