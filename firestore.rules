@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- Вспомогательные функции ---
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Telegram Mini App аутентифицируется как анонимный пользователь
+    // с кастомным claim telegramId
+    function isTelegramUser(telegramId) {
+      return isAuthenticated() &&
+        request.auth.token.telegramId == telegramId;
+    }
+
+    // Администраторы имеют claim isAdmin: true
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.isAdmin == true;
+    }
+
+    // --- Пользователи ---
+    match /users/{telegramId} {
+      allow read:   if isTelegramUser(telegramId) || isAdmin();
+      allow create: if isTelegramUser(telegramId);
+      // Пользователь не может менять баланс напрямую — только через API
+      allow update: if isAdmin() ||
+        (isTelegramUser(telegramId) &&
+         !request.resource.data.diff(resource.data).affectedKeys()
+           .hasAny(['balance', 'totalSpent', 'referralCode']));
+      allow delete: if false; // никогда не удаляем
+    }
+
+    // --- Транзакции (только добавление — ledger паттерн) ---
+    match /transactions/{txId} {
+      allow read:   if isAdmin() ||
+        (isAuthenticated() && resource.data.userId == request.auth.token.telegramId);
+      allow create: if false; // только через API (Admin SDK)
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // --- Проверки ---
+    match /checks/{checkId} {
+      allow read:   if isAdmin() ||
+        (isAuthenticated() && resource.data.userId == request.auth.token.telegramId);
+      allow create: if false; // только через API
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // --- Промпты (только чтение для всех авторизованных, запись — только Admin) ---
+    match /prompts/{promptId} {
+      allow read:  if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // --- Настройки системы ---
+    match /settings/{settingId} {
+      allow read:  if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // --- Тарифные планы ---
+    match /plans/{planId} {
+      allow read:  if true; // публичные
+      allow write: if isAdmin();
+    }
+
+    // --- Платежи ---
+    match /payments/{paymentId} {
+      allow read:   if isAdmin() ||
+        (isAuthenticated() && resource.data.userId == request.auth.token.telegramId);
+      allow create: if false; // только через API
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

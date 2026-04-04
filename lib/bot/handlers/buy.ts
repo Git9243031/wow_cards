@@ -1,0 +1,59 @@
+// =============================================================================
+// /buy — список тарифных планов с кнопками оплаты
+// =============================================================================
+import type { Telegraf } from 'telegraf';
+import type { BotContext } from '../index';
+import { getAdminDb } from '@/lib/firebase/admin';
+import type { Plan } from '@/lib/types';
+
+export function registerBuyHandler(bot: Telegraf<BotContext>) {
+
+  bot.command('buy', async (ctx) => {
+    await handleBuy(ctx);
+  });
+}
+
+export async function handleBuy(ctx: BotContext) {
+  const db   = getAdminDb();
+  const snap = await db
+    .collection('plans')
+    .where('active', '==', true)
+    .orderBy('priceUSD', 'asc')
+    .get();
+
+  if (snap.empty) {
+    return ctx.reply('Тарифы временно недоступны. Попробуй позже.');
+  }
+
+  const plans = snap.docs.map((d) => d.data() as Plan);
+
+  // Формируем текст с тарифами
+  let text = '🛒 *Выбери пакет монеток:*\n\n';
+  for (const p of plans) {
+    if (p.id === 'trial') continue; // Trial не продаётся
+    const popular = p.isPopular ? ' ⭐' : '';
+    text += `*${p.name}${popular}* — ${p.coins} монет\n`;
+    text += `💳 ${p.priceRUB}₽ \\| ⭐ ${p.starsPrice} Stars\n\n`;
+  }
+
+  // Кнопки: каждый тариф — 2 кнопки (ЮKassa и Stars)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const keyboard: any[][] = plans
+    .filter((p) => p.id !== 'trial')
+    .map((p) => [
+      { text: `💳 ${p.name} — ${p.priceRUB}₽`,    callback_data: `pay_ykassa_${p.id}` },
+      { text: `⭐ ${p.name} — ${p.starsPrice}★`,   callback_data: `pay_stars_${p.id}` },
+    ]);
+
+  // Кнопка "Не могу оплатить"
+  keyboard.push([
+    {
+      text: '❓ Не могу оплатить — написать админу',
+      url: `https://t.me/smartcode?text=${encodeURIComponent('Привет! Хочу приобрести монеты, но не могу оплатить онлайн.')}`,
+    },
+  ]);
+
+  await ctx.replyWithMarkdownV2(text, {
+    reply_markup: { inline_keyboard: keyboard },
+  });
+}
