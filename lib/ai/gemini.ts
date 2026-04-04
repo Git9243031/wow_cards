@@ -5,13 +5,17 @@ import { GoogleGenerativeAI } from '@google/generative-ai'
 import { PromptConfig } from './prompts'
 import type { CheckResult } from './openai'
 
-const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY!)
+let _genAI: GoogleGenerativeAI | null = null
+function getGenAI(): GoogleGenerativeAI {
+  if (!_genAI) _genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY!)
+  return _genAI
+}
 
 export async function checkWritingWithGemini(
   text:   string,
   prompt: PromptConfig,
 ): Promise<CheckResult> {
-  const model = genAI.getGenerativeModel({ model: 'gemini-1.5-pro' })
+  const model = getGenAI().getGenerativeModel({ model: 'gemini-1.5-pro' })
 
   const systemPrompt = `${prompt.systemPrompt}
 
@@ -39,7 +43,7 @@ export async function checkWritingWithGemini(
 }
 
 export async function extractTextFromImageWithGemini(imageBase64: string): Promise<string> {
-  const model = genAI.getGenerativeModel({ model: 'gemini-1.5-pro' })
+  const model = getGenAI().getGenerativeModel({ model: 'gemini-1.5-pro' })
 
   const result = await model.generateContent([
     {

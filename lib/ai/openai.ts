@@ -4,7 +4,12 @@
 import OpenAI from 'openai'
 import { PromptConfig } from './prompts'
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+// Ленивая инициализация — не падает во время билда без ключа
+let _openai: OpenAI | null = null
+function getOpenAI(): OpenAI {
+  if (!_openai) _openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+  return _openai
+}
 
 export interface CheckResult {
   score:       number
@@ -34,7 +39,7 @@ export async function checkWritingWithGPT(
   ]
 }`
 
-  const response = await openai.chat.completions.create({
+  const response = await getOpenAI().chat.completions.create({
     model:       'gpt-4o',
     temperature: 0.3,
     messages: [
@@ -53,7 +58,7 @@ export async function checkWritingWithGPT(
 export async function transcribeAudioWithWhisper(audioBuffer: Buffer, filename: string): Promise<string> {
   const file = new File([new Uint8Array(audioBuffer)], filename, { type: 'audio/webm' })
 
-  const transcription = await openai.audio.transcriptions.create({
+  const transcription = await getOpenAI().audio.transcriptions.create({
     file,
     model:    'whisper-1',
     language: 'en',
