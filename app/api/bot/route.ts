@@ -8,7 +8,10 @@ import { getBot } from '@/lib/bot';
 // Верификация webhook secret (защита от левых запросов)
 function verifyWebhookSecret(request: NextRequest): boolean {
   const secret = request.headers.get('x-telegram-bot-api-secret-token');
-  return secret === process.env.TELEGRAM_WEBHOOK_SECRET;
+  const expected = process.env.TELEGRAM_WEBHOOK_SECRET;
+  console.log('[Webhook] secret received:', JSON.stringify(secret));
+  console.log('[Webhook] expected:', JSON.stringify(expected));
+  return secret === expected;
 }
 
 export async function POST(request: NextRequest) {
