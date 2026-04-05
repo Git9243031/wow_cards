@@ -32,19 +32,20 @@ export async function handleBuy(ctx: BotContext) {
   // Формируем текст с тарифами
   let text = '🛒 *Выбери пакет монеток:*\n\n';
   for (const p of plans) {
-    if (p.id === 'trial') continue; // Trial не продаётся
+    if (p.id === 'trial') continue;
     const popular = p.isPopular ? ' ⭐' : '';
     text += `*${p.name}${popular}* — ${p.coins} монет\n`;
-    text += `💳 ${p.priceRUB}₽ \\| ⭐ ${p.starsPrice} Stars\n\n`;
+    text += `💵 $${p.priceUSD} \\| 💳 ${p.priceRUB}₽ \\| ⭐ ${p.starsPrice} Stars\n\n`;
   }
 
-  // Кнопки: каждый тариф — 2 кнопки (ЮKassa и Stars)
+  // Кнопки: каждый тариф — 3 кнопки ($, ₽, Stars)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const keyboard: any[][] = plans
     .filter((p) => p.id !== 'trial')
     .map((p) => [
-      { text: `💳 ${p.name} — ${p.priceRUB}₽`,    callback_data: `pay_ykassa_${p.id}` },
-      { text: `⭐ ${p.name} — ${p.starsPrice}★`,   callback_data: `pay_stars_${p.id}` },
+      { text: `💵 $${p.priceUSD}`,        callback_data: `pay_stripe_${p.id}` },
+      { text: `💳 ${p.priceRUB}₽`,        callback_data: `pay_ykassa_${p.id}` },
+      { text: `⭐ ${p.starsPrice}★`,       callback_data: `pay_stars_${p.id}` },
     ]);
 
   // Кнопка "Не могу оплатить"

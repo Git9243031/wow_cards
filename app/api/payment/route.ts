@@ -6,6 +6,7 @@ import { adminDb } from '@/lib/firebase/admin'
 import { verifyTelegramInitData } from '@/lib/telegram/verify'
 import { createYooKassaPayment } from '@/lib/payments/yokassa'
 import { createStarsInvoiceLink } from '@/lib/payments/stars'
+import { createStripeSession } from '@/lib/payments/stripe'
 
 export async function POST(req: NextRequest) {
   try {
@@ -63,6 +64,32 @@ export async function POST(req: NextRequest) {
       })
 
       return NextResponse.json({ url: link })
+    }
+
+    // 5. Stripe (USD)
+    if (method === 'stripe') {
+      const session = await createStripeSession({
+        priceUSD:    plan.priceUSD,
+        description: plan.name,
+        userId,
+        planId,
+        coins:       plan.coins,
+        returnUrl:   `${APP_URL}/wallet?payment=success`,
+        cancelUrl:   `${APP_URL}/wallet`,
+      })
+
+      await adminDb.collection('pending_payments').doc(session.id).set({
+        userId,
+        planId,
+        coins:     plan.coins,
+        amount:    plan.priceUSD,
+        currency:  'USD',
+        method:    'stripe',
+        status:    'pending',
+        createdAt: new Date(),
+      })
+
+      return NextResponse.json({ url: session.url })
     }
 
     return NextResponse.json({ error: 'Unknown payment method' }, { status: 400 })

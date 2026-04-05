@@ -12,9 +12,9 @@ dotenv.config({ path: path.resolve(process.cwd(), '.env.local') });
 // Инициализация Admin SDK
 const app = admin.initializeApp({
   credential: admin.credential.cert({
-    projectId:   process.env.FIREBASE_PROJECT_ID!,
-    clientEmail: process.env.FIREBASE_CLIENT_EMAIL!,
-    privateKey:  process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+    projectId:   process.env.FIREBASE_ADMIN_PROJECT_ID!,
+    clientEmail: process.env.FIREBASE_ADMIN_CLIENT_EMAIL!,
+    privateKey:  process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(/\\n/g, '\n'),
   }),
 });
 
@@ -54,25 +54,25 @@ async function seedPlans() {
     },
     {
       id: 'basic', name: 'Basic', coins: 12,
-      priceUSD: 10, priceRUB: 950, starsPrice: 220,
+      priceUSD: 10, priceRUB: 950, starsPrice: 478,
       active: true, isPopular: false,
       description: '12 проверок — отличный старт',
     },
     {
       id: 'standard', name: 'Standard', coins: 25,
-      priceUSD: 18, priceRUB: 1700, starsPrice: 396,
+      priceUSD: 18, priceRUB: 1700, starsPrice: 860,
       active: true, isPopular: true,
       description: '25 проверок — оптимальный выбор',
     },
     {
       id: 'premium', name: 'Premium', coins: 40,
-      priceUSD: 25, priceRUB: 2300, starsPrice: 550,
+      priceUSD: 25, priceRUB: 2300, starsPrice: 1196,
       active: true, isPopular: false,
       description: '40 проверок — для интенсивной подготовки',
     },
     {
       id: 'ultimate', name: 'Ultimate', coins: 100,
-      priceUSD: 49, priceRUB: 4500, starsPrice: 1078,
+      priceUSD: 49, priceRUB: 4500, starsPrice: 2343,
       active: true, isPopular: false,
       description: '100 проверок — максимальная выгода',
     },

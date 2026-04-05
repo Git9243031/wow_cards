@@ -13,6 +13,7 @@ interface Plan {
   id:         string
   name:       string
   coins:      number
+  priceUSD:   number
   priceRUB:   number
   starsPrice: number
   active:     boolean
@@ -41,7 +42,7 @@ export default function WalletPage() {
     })
   }, [user, initData])
 
-  async function handlePay(planId: string, method: 'yokassa' | 'stars') {
+  async function handlePay(planId: string, method: 'yokassa' | 'stars' | 'stripe') {
     if (!initData) return
     setPaying(`${planId}_${method}`)
     try {
@@ -88,24 +89,31 @@ export default function WalletPage() {
               <p className="text-yellow-300">🪙 {plan.coins} монеток</p>
             </div>
             <div className="text-right">
-              <p className="font-bold">₽{plan.priceRUB}</p>
+              <p className="font-bold">${plan.priceUSD} / ₽{plan.priceRUB}</p>
               <p className="text-gray-400 text-sm">⭐ {plan.starsPrice}</p>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
+            <button
+              onClick={() => handlePay(plan.id, 'stripe')}
+              disabled={!!paying}
+              className="flex-1 py-2 rounded-xl bg-green-700 hover:bg-green-600 disabled:opacity-50 text-sm font-medium transition-colors"
+            >
+              {paying === `${plan.id}_stripe` ? '...' : '💵 Оплата в $'}
+            </button>
             <button
               onClick={() => handlePay(plan.id, 'yokassa')}
               disabled={!!paying}
               className="flex-1 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-sm font-medium transition-colors"
             >
-              {paying === `${plan.id}_yokassa` ? '...' : '💳 Банковской картой'}
+              {paying === `${plan.id}_yokassa` ? '...' : '💳 Рублями'}
             </button>
             <button
               onClick={() => handlePay(plan.id, 'stars')}
               disabled={!!paying}
               className="flex-1 py-2 rounded-xl bg-yellow-600 hover:bg-yellow-500 disabled:opacity-50 text-sm font-medium transition-colors"
             >
-              {paying === `${plan.id}_stars` ? '...' : '⭐ Telegram Stars'}
+              {paying === `${plan.id}_stars` ? '...' : '⭐ Stars'}
             </button>
           </div>
         </div>

@@ -42,6 +42,13 @@ export function registerCallbackHandler(bot: Telegraf<BotContext>) {
       return;
     }
 
+    // --- pay_stripe_<planId> ---
+    if (data.startsWith('pay_stripe_')) {
+      const planId = data.replace('pay_stripe_', '');
+      await handleStripePayment(ctx, planId);
+      return;
+    }
+
     // --- pay_ykassa_<planId> ---
     if (data.startsWith('pay_ykassa_')) {
       const planId = data.replace('pay_ykassa_', '');
@@ -90,6 +97,33 @@ async function handleReferral(ctx: BotContext) {
       },
     }
   );
+}
+
+// --- Создать платёж Stripe ($) ---
+async function handleStripePayment(ctx: BotContext, planId: string) {
+  const telegramId = String(ctx.from?.id);
+  try {
+    const response = await fetch(`${process.env.NEXT_PUBLIC_APP_URL}/api/payment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: telegramId, planId, method: 'stripe' }),
+    });
+    const data = await response.json();
+    if (!data.url) throw new Error('No payment URL');
+
+    await ctx.replyWithMarkdownV2(
+      `💵 *Оплата в долларах*\n\nНажми кнопку ниже для оплаты:`,
+      {
+        reply_markup: {
+          inline_keyboard: [[
+            { text: '💵 Оплатить в $', url: data.url },
+          ]],
+        },
+      }
+    );
+  } catch {
+    await ctx.reply('Не удалось создать платёж. Попробуй позже или напиши @smartcode');
+  }
 }
 
 // --- Создать платёж ЮKassa ---
