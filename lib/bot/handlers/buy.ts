@@ -19,14 +19,15 @@ export async function handleBuy(ctx: BotContext) {
   const snap = await db
     .collection('plans')
     .where('active', '==', true)
-    .orderBy('priceUSD', 'asc')
     .get();
 
   if (snap.empty) {
     return ctx.reply('Тарифы временно недоступны. Попробуй позже.');
   }
 
-  const plans = snap.docs.map((d) => ({ id: d.id, ...d.data() } as Plan));
+  const plans = snap.docs
+    .map((d) => ({ id: d.id, ...d.data() } as Plan))
+    .sort((a, b) => a.priceUSD - b.priceUSD);
 
   // Формируем текст с тарифами
   let text = '🛒 *Выбери пакет монеток:*\n\n';
