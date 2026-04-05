@@ -14,6 +14,7 @@ export function registerBuyHandler(bot: Telegraf<BotContext>) {
 }
 
 export async function handleBuy(ctx: BotContext) {
+  try {
   const db   = getAdminDb();
   const snap = await db
     .collection('plans')
@@ -25,7 +26,7 @@ export async function handleBuy(ctx: BotContext) {
     return ctx.reply('Тарифы временно недоступны. Попробуй позже.');
   }
 
-  const plans = snap.docs.map((d) => d.data() as Plan);
+  const plans = snap.docs.map((d) => ({ id: d.id, ...d.data() } as Plan));
 
   // Формируем текст с тарифами
   let text = '🛒 *Выбери пакет монеток:*\n\n';
@@ -56,4 +57,8 @@ export async function handleBuy(ctx: BotContext) {
   await ctx.replyWithMarkdownV2(text, {
     reply_markup: { inline_keyboard: keyboard },
   });
+  } catch (err: unknown) {
+    console.error('[Buy Handler Error]', err instanceof Error ? err.message : err);
+    await ctx.reply('Ошибка: ' + (err instanceof Error ? err.message : String(err)));
+  }
 }
