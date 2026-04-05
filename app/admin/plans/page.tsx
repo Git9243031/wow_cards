@@ -96,7 +96,7 @@ export default function PlansPage() {
                     <input
                       type="number"
                       step={step}
-                      value={(plan as Record<string, unknown>)[key] as number ?? ''}
+                      value={(plan as unknown as Record<string, number>)[key] ?? ''}
                       onChange={(e) => update(plan.id, key, Number(e.target.value))}
                       className="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-sm outline-none focus:border-blue-500"
                     />
