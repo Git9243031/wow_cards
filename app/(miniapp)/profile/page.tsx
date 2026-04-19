@@ -117,7 +117,7 @@ export default function ProfilePage() {
                   : <p className="text-yellow-400 text-sm">{{
                       done:          t.statusDone,
                       pending:       t.statusPending,
-                      processing:    t.statusProcessing,
+                      processing:    t.statusPending,
                       manual_review: t.statusManual,
                       error:         t.statusError,
                     }[c.status] ?? c.status}</p>
