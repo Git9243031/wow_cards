@@ -5,11 +5,12 @@
 import { Telegraf, session } from 'telegraf';
 import type { Context } from 'telegraf';
 
-import { registerStartHandler }   from './handlers/start';
+import { registerStartHandler, registerLangCommand } from './handlers/start';
 import { registerBalanceHandler } from './handlers/balance';
 import { registerBuyHandler }     from './handlers/buy';
 import { registerHelpHandler }    from './handlers/help';
 import { registerCallbackHandler } from './handlers/callbacks';
+import { registerPhotoHandler }   from './handlers/photo';
 
 export interface SessionData {
   awaitingInput?: string;
@@ -44,9 +45,11 @@ export function getBot(): Telegraf<BotContext> {
 
   // Регистрация handlers
   registerStartHandler(bot);
+  registerLangCommand(bot);
   registerBalanceHandler(bot);
   registerBuyHandler(bot);
   registerHelpHandler(bot);
+  registerPhotoHandler(bot);
   registerCallbackHandler(bot);
 
   // Обработка ошибок

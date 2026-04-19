@@ -5,6 +5,7 @@ import type { Telegraf } from 'telegraf';
 import type { BotContext } from '../index';
 import { getAdminDb, adjustBalance, getUserById } from '@/lib/firebase/admin';
 import { nanoid } from 'nanoid';
+import { T, getLang } from '../i18n';
 
 export function registerStartHandler(bot: Telegraf<BotContext>) {
 
@@ -85,38 +86,49 @@ export function registerStartHandler(bot: Telegraf<BotContext>) {
     const user      = await getUserById(telegramId);
     const balance   = user?.balance ?? 0;
     const appUrl    = process.env.NEXT_PUBLIC_APP_URL || 'https://your-app.vercel.app';
-    const botName   = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || 'EssayAI_bot';
     const isNew     = !existing;
 
-    const greeting = isNew
-      ? `👋 Привет, ${firstName}! Добро пожаловать в *EssayAI*!\n\n`
-        + `Я помогу тебе подготовиться к *IELTS, TOEFL, ЕГЭ и ОГЭ* — проверю твои эссе и speaking-ответы за секунды.\n\n`
-        + `🎁 Тебе начислена *1 бесплатная монетка* — попробуй прямо сейчас!`
-      : `👋 С возвращением, ${firstName}!\n\n💰 Твой баланс: *${balance} монет*`;
+    const lang = getLang(user?.languageCode ?? tgUser.language_code);
+    const t    = T[lang];
+
+    const safeName = firstName.replace(/([_*[\]()~`>#+\-=|{}.!])/g, '\\$1');
+    const greeting = isNew ? t.welcomeNew(safeName) : t.welcomeBack(safeName, balance);
 
     await ctx.replyWithMarkdownV2(
-      escapeMarkdown(greeting),
+      greeting,
       {
         reply_markup: {
           inline_keyboard: [
             [
-              {
-                text: '🚀 Открыть EssayAI',
-                web_app: { url: appUrl },
-              },
+              { text: t.btnOpenApp, web_app: { url: appUrl } },
             ],
             [
-              { text: '💰 Баланс',     callback_data: 'balance' },
-              { text: '🛒 Купить',     callback_data: 'buy' },
+              { text: t.btnBalance,   callback_data: 'balance' },
+              { text: t.btnBuy,       callback_data: 'buy' },
             ],
             [
-              { text: '❓ Помощь',     callback_data: 'help' },
-              { text: '👥 Рефералы',   callback_data: 'referral' },
+              { text: t.btnHelp,      callback_data: 'help' },
+              { text: t.btnReferrals, callback_data: 'referral' },
+            ],
+            [
+              { text: t.btnLang,      callback_data: 'choose_lang' },
             ],
           ],
         },
       }
     );
+
+    // Новый пользователь — сразу предложить выбор языка если не определён
+    if (isNew && !tgUser.language_code?.startsWith('ru') && !tgUser.language_code?.startsWith('en')) {
+      await ctx.reply(T.ru.chooseLanguage, {
+        reply_markup: {
+          inline_keyboard: [[
+            { text: '🇷🇺 Русский', callback_data: 'lang:ru' },
+            { text: '🇬🇧 English', callback_data: 'lang:en' },
+          ]],
+        },
+      });
+    }
     } catch (err: unknown) {
       console.error('[Start Handler Error]', err instanceof Error ? err.message : err);
       await ctx.reply('Ошибка: ' + (err instanceof Error ? err.message : String(err)));
@@ -124,7 +136,15 @@ export function registerStartHandler(bot: Telegraf<BotContext>) {
   });
 }
 
-function escapeMarkdown(text: string): string {
-  // Escaping для MarkdownV2 (кроме уже экранированных * и _)
-  return text.replace(/([[\]()~`>#+\-=|{}.!])/g, '\\$1');
+export function registerLangCommand(bot: Telegraf<BotContext>) {
+  bot.command('lang', async (ctx) => {
+    await ctx.reply(T.ru.chooseLanguage, {
+      reply_markup: {
+        inline_keyboard: [[
+          { text: '🇷🇺 Русский', callback_data: 'lang:ru' },
+          { text: '🇬🇧 English', callback_data: 'lang:en' },
+        ]],
+      },
+    });
+  });
 }

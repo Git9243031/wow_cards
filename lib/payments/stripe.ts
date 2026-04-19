@@ -29,7 +29,7 @@ export async function createStripeSession(params: {
         currency:     'usd',
         unit_amount:  Math.round(params.priceUSD * 100), // cents
         product_data: {
-          name:        `EssayAI — ${params.description}`,
+          name:        `TaskCheck — ${params.description}`,
           description: `${params.coins} монеток для проверки эссе и speaking`,
         },
       },

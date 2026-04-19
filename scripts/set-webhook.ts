@@ -51,6 +51,7 @@ async function run() {
       { command: 'balance', description: '💰 Мой баланс монеток' },
       { command: 'buy',     description: '🛒 Купить монетки' },
       { command: 'help',    description: '❓ Помощь' },
+      { command: 'lang',    description: '🌐 Сменить язык / Change language' },
     ],
   });
   console.log('✅ Команды бота установлены');

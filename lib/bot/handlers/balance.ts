@@ -5,6 +5,7 @@ import type { Telegraf } from 'telegraf';
 import type { BotContext } from '../index';
 import { getUserById } from '@/lib/firebase/admin';
 import { getAdminDb } from '@/lib/firebase/admin';
+import { esc } from '@/lib/bot/i18n';
 
 export function registerBalanceHandler(bot: Telegraf<BotContext>) {
 
@@ -44,7 +45,7 @@ async function handleBalance(ctx: BotContext) {
       const tx     = doc.data();
       const sign   = tx.amount > 0 ? '\\+' : '';
       const emoji  = tx.amount > 0 ? '💚' : '🔴';
-      history += `${emoji} ${sign}${tx.amount} — ${tx.description}\n`;
+      history += `${emoji} ${sign}${esc(tx.amount)} — ${esc(tx.description)}\n`;
     });
   }
 
@@ -54,7 +55,7 @@ async function handleBalance(ctx: BotContext) {
     + '• Speaking: 2 монетки';
 
   await ctx.replyWithMarkdownV2(
-    `💰 *Баланс: ${balance} монет*${history}\n\n${costText}`,
+    `💰 *Баланс: ${esc(balance)} монет*${history}\n\n${costText}`,
     {
       reply_markup: {
         inline_keyboard: [[

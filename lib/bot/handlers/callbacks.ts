@@ -5,6 +5,7 @@ import type { Telegraf } from 'telegraf';
 import type { BotContext } from '../index';
 import { handleBuy } from './buy';
 import { getUserById, getAdminDb } from '@/lib/firebase/admin';
+import { T } from '../i18n';
 
 export function registerCallbackHandler(bot: Telegraf<BotContext>) {
 
@@ -31,7 +32,7 @@ export function registerCallbackHandler(bot: Telegraf<BotContext>) {
     // --- help ---
     if (data === 'help') {
       await ctx.reply(
-        'Команды: /start /balance /buy /help\n\nПо вопросам: @smartcode'
+        'Команды: /start /balance /buy /help\n\nПо вопросам: @lingoaimanager'
       );
       return;
     }
@@ -39,6 +40,26 @@ export function registerCallbackHandler(bot: Telegraf<BotContext>) {
     // --- referral ---
     if (data === 'referral') {
       await handleReferral(ctx);
+      return;
+    }
+
+    // --- choose_lang — показать кнопки выбора ---
+    if (data === 'choose_lang') {
+      await ctx.reply(T.ru.chooseLanguage, {
+        reply_markup: {
+          inline_keyboard: [[
+            { text: '🇷🇺 Русский', callback_data: 'lang:ru' },
+            { text: '🇬🇧 English', callback_data: 'lang:en' },
+          ]],
+        },
+      });
+      return;
+    }
+
+    // --- lang:ru / lang:en ---
+    if (data.startsWith('lang:')) {
+      const langCode = data.slice(5) as 'ru' | 'en';
+      await handleSetLang(ctx, langCode);
       return;
     }
 
@@ -63,6 +84,14 @@ export function registerCallbackHandler(bot: Telegraf<BotContext>) {
       return;
     }
   });
+}
+
+// --- Смена языка ---
+async function handleSetLang(ctx: BotContext, lang: 'ru' | 'en') {
+  const telegramId = String(ctx.from?.id);
+  const db = getAdminDb();
+  await db.collection('users').doc(telegramId).update({ languageCode: lang });
+  await ctx.reply(T[lang].langSet);
 }
 
 // --- Реферальная программа ---
@@ -92,7 +121,7 @@ async function handleReferral(ctx: BotContext) {
     {
       reply_markup: {
         inline_keyboard: [[
-          { text: '📤 Поделиться', switch_inline_query: `Попробуй EssayAI — проверяет эссе за секунды! ${refLink}` },
+          { text: '📤 Поделиться', switch_inline_query: `Попробуй TaskCheck — проверяет эссе за секунды! ${refLink}` },
         ]],
       },
     }
@@ -122,7 +151,7 @@ async function handleStripePayment(ctx: BotContext, planId: string) {
       }
     );
   } catch {
-    await ctx.reply('Не удалось создать платёж. Попробуй позже или напиши @smartcode');
+    await ctx.reply('Не удалось создать платёж. Попробуй позже или напиши @lingoaimanager');
   }
 }
 
@@ -153,7 +182,7 @@ async function handleYookassaPayment(ctx: BotContext, planId: string) {
     );
   } catch {
     await ctx.reply(
-      'Не удалось создать платёж. Попробуй позже или напиши @smartcode'
+      'Не удалось создать платёж. Попробуй позже или напиши @lingoaimanager'
     );
   }
 }
@@ -168,7 +197,7 @@ async function handleStarsPayment(ctx: BotContext, planId: string) {
   // Отправляем invoice через Telegram Bot API (Stars = currency XTR)
   if (!ctx.chat) return
   await ctx.telegram.sendInvoice(ctx.chat.id, {
-    title:          `EssayAI — ${plan.name}`,
+    title:          `TaskCheck — ${plan.name}`,
     description:    `${plan.coins} монеток для проверки эссе и speaking`,
     payload:        JSON.stringify({ planId, userId: String(ctx.from?.id) }),
     provider_token: '',   // пустой для Telegram Stars

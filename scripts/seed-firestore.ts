@@ -3,18 +3,18 @@
 // Запуск: npx tsx scripts/seed-firestore.ts
 // Заполняет: настройки, тарифные планы, реальные AI-промпты
 // =============================================================================
-import * as admin from 'firebase-admin';
-import * as dotenv from 'dotenv';
-import path from 'path';
+import * as admin from "firebase-admin";
+import * as dotenv from "dotenv";
+import path from "path";
 
-dotenv.config({ path: path.resolve(process.cwd(), '.env.local') });
+dotenv.config({ path: path.resolve(process.cwd(), ".env.local") });
 
 // Инициализация Admin SDK
 const app = admin.initializeApp({
   credential: admin.credential.cert({
-    projectId:   process.env.FIREBASE_ADMIN_PROJECT_ID!,
+    projectId: process.env.FIREBASE_ADMIN_PROJECT_ID!,
     clientEmail: process.env.FIREBASE_ADMIN_CLIENT_EMAIL!,
-    privateKey:  process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+    privateKey: process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(/\\n/g, "\n"),
   }),
 });
 
@@ -24,21 +24,21 @@ const db = admin.firestore(app);
 // НАСТРОЙКИ СИСТЕМЫ
 // ===========================================================================
 async function seedSettings() {
-  await db.collection('settings').doc('ai_config').set({
-    id:                      'ai_config',
-    activeModel:             'gpt-4o',
-    ocrModel:                'gemini',
-    manualMode:              false,
-    freeMode:                false,
-    rateLimitPerHour:        20,
-    referralPartnerPercent:  15,
-    referralNewUserPercent:  10,
-    costWritingText:         1,
-    costWritingPhoto:        1.5,
-    costSpeaking:            2,
-    adminTelegramId:         '',   // заполни своим Telegram ID
+  await db.collection("settings").doc("ai_config").set({
+    id: "ai_config",
+    activeModel: "gpt-4o",
+    ocrModel: "gemini",
+    manualMode: false,
+    freeMode: false,
+    rateLimitPerHour: 20,
+    referralPartnerPercent: 15,
+    referralNewUserPercent: 10,
+    costWritingText: 1,
+    costWritingPhoto: 1.5,
+    costSpeaking: 2,
+    adminTelegramId: "", // заполни своим Telegram ID
   });
-  console.log('✅ Settings seeded');
+  console.log("✅ Settings seeded");
 }
 
 // ===========================================================================
@@ -47,43 +47,73 @@ async function seedSettings() {
 async function seedPlans() {
   const plans = [
     {
-      id: 'trial', name: 'Trial', coins: 1,
-      priceUSD: 0, priceRUB: 0, starsPrice: 0,
-      active: true, isPopular: false,
-      description: '1 бесплатная проверка — один раз',
+      id: "trial",
+      name: "Trial",
+      coins: 1,
+      priceUSD: 0,
+      priceRUB: 0,
+      starsPrice: 0,
+      active: true,
+      isPopular: false,
+      sortOrder: 0,
+      description: "1 бесплатная проверка — один раз",
     },
     {
-      id: 'basic', name: 'Basic', coins: 12,
-      priceUSD: 10, priceRUB: 950, starsPrice: 478,
-      active: true, isPopular: false,
-      description: '12 проверок — отличный старт',
+      id: "basic",
+      name: "Basic",
+      coins: 12,
+      priceUSD: 10,
+      priceRUB: 950,
+      starsPrice: 500,
+      active: true,
+      isPopular: false,
+      sortOrder: 1,
+      description: "12 проверок — отличный старт",
     },
     {
-      id: 'standard', name: 'Standard', coins: 25,
-      priceUSD: 18, priceRUB: 1700, starsPrice: 860,
-      active: true, isPopular: true,
-      description: '25 проверок — оптимальный выбор',
+      id: "standard",
+      name: "Standard",
+      coins: 25,
+      priceUSD: 18,
+      priceRUB: 1700,
+      starsPrice: 900,
+      active: true,
+      isPopular: true,
+      sortOrder: 2,
+      description: "25 проверок — оптимальный выбор",
     },
     {
-      id: 'premium', name: 'Premium', coins: 40,
-      priceUSD: 25, priceRUB: 2300, starsPrice: 1196,
-      active: true, isPopular: false,
-      description: '40 проверок — для интенсивной подготовки',
+      id: "premium",
+      name: "Premium",
+      coins: 40,
+      priceUSD: 25,
+      priceRUB: 2300,
+      starsPrice: 1200,
+      active: true,
+      isPopular: false,
+      sortOrder: 3,
+      description: "40 проверок — для интенсивной подготовки",
     },
     {
-      id: 'ultimate', name: 'Ultimate', coins: 100,
-      priceUSD: 49, priceRUB: 4500, starsPrice: 2343,
-      active: true, isPopular: false,
-      description: '100 проверок — максимальная выгода',
+      id: "ultimate",
+      name: "Ultimate",
+      coins: 100,
+      priceUSD: 49,
+      priceRUB: 4500,
+      starsPrice: 2350,
+      active: true,
+      isPopular: false,
+      sortOrder: 4,
+      description: "100 проверок — максимальная выгода",
     },
   ];
 
   const batch = db.batch();
   for (const plan of plans) {
-    batch.set(db.collection('plans').doc(plan.id), plan);
+    batch.set(db.collection("plans").doc(plan.id), plan);
   }
   await batch.commit();
-  console.log('✅ Plans seeded (5 тарифов)');
+  console.log("✅ Plans seeded (5 тарифов)");
 }
 
 // ===========================================================================
@@ -91,12 +121,11 @@ async function seedPlans() {
 // ===========================================================================
 async function seedPrompts() {
   const prompts = [
-
     // -------------------------------------------------------------------------
     // IELTS WRITING
     // -------------------------------------------------------------------------
     {
-      id: 'ielts_writing',
+      id: "ielts_writing",
       systemPrompt: `You are an experienced IELTS examiner with 15+ years of experience. Your task is to evaluate the student's essay according to the official IELTS Writing Band Descriptors.
 
 Evaluate the essay on 4 criteria (Band 0-9, step 0.5):
@@ -130,17 +159,22 @@ Respond ONLY in this JSON format (no markdown, no text outside JSON):
     }
   ]
 }`,
-      criteria: ['Task Achievement', 'Coherence and Cohesion', 'Lexical Resource', 'Grammatical Range and Accuracy'],
+      criteria: [
+        "Task Achievement",
+        "Coherence and Cohesion",
+        "Lexical Resource",
+        "Grammatical Range and Accuracy",
+      ],
       maxScore: 9,
       updatedAt: new Date(),
-      updatedBy: 'seed',
+      updatedBy: "seed",
     },
 
     // -------------------------------------------------------------------------
     // IELTS SPEAKING
     // -------------------------------------------------------------------------
     {
-      id: 'ielts_speaking',
+      id: "ielts_speaking",
       systemPrompt: `You are an experienced IELTS examiner evaluating a speaking response (transcription provided).
 
 Evaluate on 4 criteria (Band 0-9, step 0.5):
@@ -169,17 +203,22 @@ Respond ONLY in this JSON format:
     }
   ]
 }`,
-      criteria: ['Fluency and Coherence', 'Lexical Resource', 'Grammatical Range and Accuracy', 'Pronunciation'],
+      criteria: [
+        "Fluency and Coherence",
+        "Lexical Resource",
+        "Grammatical Range and Accuracy",
+        "Pronunciation",
+      ],
       maxScore: 9,
       updatedAt: new Date(),
-      updatedBy: 'seed',
+      updatedBy: "seed",
     },
 
     // -------------------------------------------------------------------------
     // TOEFL WRITING
     // -------------------------------------------------------------------------
     {
-      id: 'toefl_writing',
+      id: "toefl_writing",
       systemPrompt: `You are an expert TOEFL iBT rater evaluating a Writing response according to ETS official rubrics.
 
 The response can be one of two types:
@@ -215,17 +254,22 @@ Respond ONLY in JSON:
     }
   ]
 }`,
-      criteria: ['Topic Development', 'Organization', 'Language Use', 'Coherence'],
+      criteria: [
+        "Topic Development",
+        "Organization",
+        "Language Use",
+        "Coherence",
+      ],
       maxScore: 5,
       updatedAt: new Date(),
-      updatedBy: 'seed',
+      updatedBy: "seed",
     },
 
     // -------------------------------------------------------------------------
     // TOEFL SPEAKING
     // -------------------------------------------------------------------------
     {
-      id: 'toefl_speaking',
+      id: "toefl_speaking",
       systemPrompt: `You are an expert TOEFL iBT rater evaluating a Speaking response (transcription provided).
 
 Task types:
@@ -256,17 +300,17 @@ Respond ONLY in JSON:
     }
   ]
 }`,
-      criteria: ['Delivery', 'Language Use', 'Topic Development'],
+      criteria: ["Delivery", "Language Use", "Topic Development"],
       maxScore: 4,
       updatedAt: new Date(),
-      updatedBy: 'seed',
+      updatedBy: "seed",
     },
 
     // -------------------------------------------------------------------------
     // ЕГЭ WRITING
     // -------------------------------------------------------------------------
     {
-      id: 'ege_writing',
+      id: "ege_writing",
       systemPrompt: `Ты — эксперт-проверяющий ЕГЭ по английскому языку. Оценивай письменные работы строго по критериям ФИПИ.
 
 Задание может быть двух типов:
@@ -306,17 +350,23 @@ Respond ONLY in JSON:
     }
   ]
 }`,
-      criteria: ['Решение коммуникативной задачи', 'Организация текста', 'Лексическое оформление', 'Грамматическое оформление', 'Орфография и пунктуация'],
+      criteria: [
+        "Решение коммуникативной задачи",
+        "Организация текста",
+        "Лексическое оформление",
+        "Грамматическое оформление",
+        "Орфография и пунктуация",
+      ],
       maxScore: 14,
       updatedAt: new Date(),
-      updatedBy: 'seed',
+      updatedBy: "seed",
     },
 
     // -------------------------------------------------------------------------
     // ЕГЭ SPEAKING
     // -------------------------------------------------------------------------
     {
-      id: 'ege_speaking',
+      id: "ege_speaking",
       systemPrompt: `Ты — эксперт-проверяющий ЕГЭ по английскому языку (устная часть). Оценивай расшифровку речи по критериям ФИПИ.
 
 Задание 3 или 4 (говорение):
@@ -347,17 +397,21 @@ Respond ONLY in JSON:
     }
   ]
 }`,
-      criteria: ['Решение коммуникативной задачи', 'Организация высказывания', 'Языковое оформление'],
+      criteria: [
+        "Решение коммуникативной задачи",
+        "Организация высказывания",
+        "Языковое оформление",
+      ],
       maxScore: 7,
       updatedAt: new Date(),
-      updatedBy: 'seed',
+      updatedBy: "seed",
     },
 
     // -------------------------------------------------------------------------
     // ОГЭ WRITING
     // -------------------------------------------------------------------------
     {
-      id: 'oge_writing',
+      id: "oge_writing",
       systemPrompt: `Ты — эксперт-проверяющий ОГЭ по английскому языку. Оценивай личное письмо строго по критериям ФИПИ.
 
 Задание: Личное письмо другу (100-120 слов).
@@ -393,17 +447,21 @@ Respond ONLY in JSON:
     }
   ]
 }`,
-      criteria: ['Решение коммуникативной задачи', 'Организация текста', 'Языковое оформление'],
+      criteria: [
+        "Решение коммуникативной задачи",
+        "Организация текста",
+        "Языковое оформление",
+      ],
       maxScore: 6,
       updatedAt: new Date(),
-      updatedBy: 'seed',
+      updatedBy: "seed",
     },
 
     // -------------------------------------------------------------------------
     // ОГЭ SPEAKING
     // -------------------------------------------------------------------------
     {
-      id: 'oge_speaking',
+      id: "oge_speaking",
       systemPrompt: `Ты — эксперт-проверяющий ОГЭ по английскому языку (устная часть). Оценивай расшифровку речи по критериям ФИПИ.
 
 Задание 2 или 3 (говорение):
@@ -432,16 +490,16 @@ Respond ONLY in JSON:
     }
   ]
 }`,
-      criteria: ['Решение коммуникативной задачи', 'Языковое оформление'],
+      criteria: ["Решение коммуникативной задачи", "Языковое оформление"],
       maxScore: 4,
       updatedAt: new Date(),
-      updatedBy: 'seed',
+      updatedBy: "seed",
     },
   ];
 
   const batch = db.batch();
   for (const prompt of prompts) {
-    batch.set(db.collection('prompts').doc(prompt.id), prompt);
+    batch.set(db.collection("prompts").doc(prompt.id), prompt);
   }
   await batch.commit();
   console.log(`✅ Prompts seeded (${prompts.length} промптов)`);
@@ -451,19 +509,19 @@ Respond ONLY in JSON:
 // ЗАПУСК
 // ===========================================================================
 async function main() {
-  console.log('\n🔥 Начинаю заполнение Firestore...\n');
+  console.log("\n🔥 Начинаю заполнение Firestore...\n");
   try {
     await seedSettings();
     await seedPlans();
     await seedPrompts();
-    console.log('\n✅ Firestore заполнен успешно!');
-    console.log('   - settings/ai_config');
-    console.log('   - plans: trial, basic, standard, premium, ultimate');
-    console.log('   - prompts: ielts_writing, ielts_speaking, toefl_writing,');
-    console.log('             toefl_speaking, ege_writing, ege_speaking,');
-    console.log('             oge_writing, oge_speaking');
+    console.log("\n✅ Firestore заполнен успешно!");
+    console.log("   - settings/ai_config");
+    console.log("   - plans: trial, basic, standard, premium, ultimate");
+    console.log("   - prompts: ielts_writing, ielts_speaking, toefl_writing,");
+    console.log("             toefl_speaking, ege_writing, ege_speaking,");
+    console.log("             oge_writing, oge_speaking");
   } catch (err) {
-    console.error('❌ Ошибка:', err);
+    console.error("❌ Ошибка:", err);
     process.exit(1);
   } finally {
     await app.delete();

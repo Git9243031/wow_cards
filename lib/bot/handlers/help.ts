@@ -8,7 +8,7 @@ export function registerHelpHandler(bot: Telegraf<BotContext>) {
 
   bot.command('help', async (ctx) => {
     const text = `
-📚 *EssayAI — Справка*
+📚 *TaskCheck — Справка*
 
 *Команды:*
 /start — запустить бота
@@ -17,7 +17,7 @@ export function registerHelpHandler(bot: Telegraf<BotContext>) {
 /help — эта справка
 
 *Как пользоваться:*
-1\\. Нажми "🚀 Открыть EssayAI"
+1\\. Нажми "🚀 Открыть TaskCheck"
 2\\. Выбери формат \\(IELTS / TOEFL / ЕГЭ / ОГЭ\\)
 3\\. Выбери тип \\(Writing или Speaking\\)
 4\\. Загрузи текст, фото или запиши аудио
@@ -28,7 +28,7 @@ export function registerHelpHandler(bot: Telegraf<BotContext>) {
 • Writing \\(фото\\): 1\\.5 монетки
 • Speaking: 2 монетки
 
-По вопросам: @smartcode
+По вопросам: @lingoaimanager
 `.trim();
 
     await ctx.replyWithMarkdownV2(text, {

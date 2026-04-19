@@ -48,12 +48,17 @@ export default async function AdminDashboard() {
           ))}
         </div>
 
-        <h2 className="font-semibold mb-3 text-gray-300">Последние проверки</h2>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="font-semibold text-gray-300">Последние проверки</h2>
+          <a href="/admin/checks" className="text-sm text-blue-400 hover:text-blue-300 transition-colors">
+            Все проверки →
+          </a>
+        </div>
         <div className="bg-gray-900 rounded-2xl border border-gray-800 overflow-hidden">
           <table className="w-full text-sm">
             <thead className="border-b border-gray-800 text-gray-400">
               <tr>
-                {['ID', 'User', 'Категория', 'Статус', 'Монетки', 'Дата'].map((h) => (
+                {['ID', 'User', 'Категория', 'Тип ввода', 'Статус', 'Монетки', 'Дата', ''].map((h) => (
                   <th key={h} className="text-left px-4 py-3">{h}</th>
                 ))}
               </tr>
@@ -64,6 +69,9 @@ export default async function AdminDashboard() {
                   <td className="px-4 py-3 font-mono text-xs text-gray-400">{c.id.slice(0, 8)}</td>
                   <td className="px-4 py-3">{c.userId}</td>
                   <td className="px-4 py-3 uppercase">{c.category} {c.type}</td>
+                  <td className="px-4 py-3 text-gray-400">
+                    {c.inputType === 'text' ? '✍️' : c.inputType === 'photo' ? '📷' : c.inputType === 'document' ? '📄' : c.inputType === 'audio' ? '🎤' : ''} {c.inputType}
+                  </td>
                   <td className="px-4 py-3">
                     <span className={`px-2 py-1 rounded-full text-xs
                       ${c.status === 'done' ? 'bg-green-500/20 text-green-400'
@@ -77,6 +85,14 @@ export default async function AdminDashboard() {
                   <td className="px-4 py-3">🪙 {c.coinsSpent}</td>
                   <td className="px-4 py-3 text-gray-400">
                     {c.createdAt?.toDate?.().toLocaleDateString('ru-RU') ?? '—'}
+                  </td>
+                  <td className="px-4 py-3">
+                    <a
+                      href={`/admin/checks?id=${c.id}`}
+                      className="px-3 py-1 rounded-lg bg-gray-700 hover:bg-gray-600 text-xs transition-colors"
+                    >
+                      Открыть
+                    </a>
                   </td>
                 </tr>
               ))}

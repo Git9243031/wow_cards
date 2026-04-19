@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 
 const NAV = [
   { href: '/admin',            label: 'Dashboard',   icon: '📊' },
+  { href: '/admin/checks',     label: 'Проверки',    icon: '📋' },
   { href: '/admin/users',      label: 'Пользователи', icon: '👥' },
   { href: '/admin/prompts',    label: 'Промпты',      icon: '📝' },
   { href: '/admin/models',     label: 'AI Модели',    icon: '🤖' },
@@ -24,7 +25,7 @@ export default function AdminSidebar() {
   return (
     <aside className="w-56 bg-gray-900 border-r border-gray-800 flex flex-col h-screen sticky top-0">
       <div className="p-4 border-b border-gray-800">
-        <h1 className="font-bold text-lg">EssayAI</h1>
+        <h1 className="font-bold text-lg">TaskCheck</h1>
         <p className="text-gray-400 text-xs">Admin Panel</p>
       </div>
       <nav className="flex-1 p-2">

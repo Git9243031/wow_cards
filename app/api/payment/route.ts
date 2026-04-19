@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
       const payment = await createYooKassaPayment({
         amount:      plan.priceRUB,
         currency:    'RUB',
-        description: `EssayAI: ${plan.name} (${plan.coins} монеток)`,
+        description: `TaskCheck: ${plan.name} (${plan.coins} монеток)`,
         userId,
         planId,
         coins:       plan.coins,
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
       const payload = JSON.stringify({ userId, planId, coins: plan.coins })
       const link    = await createStarsInvoiceLink({
         chatId:      tgUser.id,
-        title:       `EssayAI — ${plan.name}`,
+        title:       `TaskCheck — ${plan.name}`,
         description: `${plan.coins} монеток для проверки эссе и speaking`,
         payload,
         starAmount:  plan.starsPrice,

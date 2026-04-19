@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import AdminSidebar from '@/components/admin/AdminSidebar'
 
 interface User {
@@ -14,6 +15,7 @@ interface User {
 }
 
 export default function UsersPage() {
+  const router = useRouter()
   const [users, setUsers]   = useState<User[]>([])
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
@@ -82,12 +84,20 @@ export default function UsersPage() {
                     <td className="px-4 py-3">{u.trialUsed ? '✅' : '—'}</td>
                     <td className="px-4 py-3 text-gray-400 text-xs">{new Date(u.createdAt).toLocaleDateString('ru-RU')}</td>
                     <td className="px-4 py-3">
-                      <button
-                        onClick={() => setModal({ user: u, coins: 0, note: '' })}
-                        className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs transition-colors"
-                      >
-                        + Монетки
-                      </button>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => router.push(`/admin/users/${u.telegramId}`)}
+                          className="px-3 py-1 rounded-lg bg-gray-700 hover:bg-gray-600 text-xs transition-colors"
+                        >
+                          Профиль
+                        </button>
+                        <button
+                          onClick={() => setModal({ user: u, coins: 0, note: '' })}
+                          className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs transition-colors"
+                        >
+                          + Монетки
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}

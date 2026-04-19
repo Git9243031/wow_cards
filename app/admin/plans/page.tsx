@@ -25,13 +25,22 @@ function calcStars(priceUSD: number) {
 
 export default function PlansPage() {
   const [plans,   setPlans]   = useState<Plan[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error,   setError]   = useState<string | null>(null)
   const [saving,  setSaving]  = useState<string | null>(null)
   const [saved,   setSaved]   = useState<string | null>(null)
 
   useEffect(() => {
-    fetch('/api/plans').then((r) => r.json()).then((d) =>
-      setPlans((d.plans ?? []).sort((a: Plan, b: Plan) => a.sortOrder - b.sortOrder))
-    )
+    fetch('/api/plans')
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`)
+        return r.json()
+      })
+      .then((d) =>
+        setPlans((d.plans ?? []).sort((a: Plan, b: Plan) => a.sortOrder - b.sortOrder))
+      )
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setLoading(false))
   }, [])
 
   const update = (id: string, field: keyof Plan, value: unknown) =>
@@ -63,6 +72,20 @@ export default function PlansPage() {
           <p className="text-xs text-gray-500">1 ⭐ ≈ $0.023 · наценка +10%</p>
         </div>
 
+        {loading && (
+          <p className="text-gray-400 text-sm">Загружаем тарифы...</p>
+        )}
+        {error && (
+          <p className="text-red-400 text-sm">Ошибка загрузки: {error}</p>
+        )}
+        {!loading && !error && plans.length === 0 && (
+          <div className="bg-gray-900 rounded-2xl p-8 border border-gray-800 text-center max-w-2xl">
+            <p className="text-gray-400 mb-2">Тарифные планы не найдены</p>
+            <p className="text-gray-600 text-sm">
+              Запустите <code className="text-yellow-400">npm run seed</code>, чтобы заполнить базу данных
+            </p>
+          </div>
+        )}
         <div className="flex flex-col gap-4 max-w-2xl">
           {plans.map((plan) => (
             <div key={plan.id} className="bg-gray-900 rounded-2xl p-5 border border-gray-800">

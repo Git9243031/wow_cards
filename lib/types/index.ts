@@ -1,5 +1,5 @@
 // =============================================================================
-// EssayAI — TypeScript типы (Firestore-совместимые)
+// WowCardBot — TypeScript типы
 // =============================================================================
 
 // --- Пользователь ---
@@ -27,71 +27,39 @@ export interface Transaction {
   type: TransactionType;
   amount: number;      // > 0 = пополнение, < 0 = списание
   description: string;
-  adminId?: string;    // если ручное начисление
-  checkId?: string;    // если списание за проверку
+  adminId?: string;
+  generationId?: string;
   createdAt: Date;
 }
 
-// --- Проверка ---
-export type CheckCategory = 'ielts' | 'toefl' | 'ege' | 'oge';
-export type CheckType = 'writing' | 'speaking';
-export type CheckStatus = 'pending' | 'processing' | 'done' | 'manual_review' | 'error';
-export type AIModel = 'gpt-4o' | 'gemini-1.5-pro' | 'deepseek';
+// --- Генерация карточки товара ---
+export type GenerationStatus = 'pending' | 'manual_review' | 'done' | 'error';
 
-export interface Correction {
-  original: string;
-  corrected: string;
-  explanation: string;
+export interface GenerationResult {
+  content: string;   // готовый текст карточки товара (от администратора)
 }
 
-export interface CheckResult {
-  score: number;
-  breakdown: Record<string, number>;
-  feedback: string;
-  corrections: Correction[];
-  aiModel: AIModel;
-}
-
-export interface Check {
+export interface Generation {
   id?: string;
   userId: string;
-  category: CheckCategory;
-  type: CheckType;
-  inputText?: string;
-  audioUrl?: string;
-  transcription?: string;
-  imageUrl?: string;
-  result?: CheckResult;
+  prompt: string;          // описание товара от пользователя
+  imagePreview: string | null;  // base64 JPEG фото товара
+  result: GenerationResult | null;
   coinsSpent: number;
-  status: CheckStatus;
+  status: GenerationStatus;
   createdAt: Date;
   completedAt?: Date;
   errorMessage?: string;
 }
 
-// --- AI Промпт (хранится в Firestore, редактируется в Админке) ---
-export interface AIPrompt {
-  id: string;           // 'ielts_writing' | 'ielts_speaking' | ...
-  systemPrompt: string;
-  criteria: string[];
-  maxScore: number;
-  updatedAt: Date;
-  updatedBy: string;
-}
-
 // --- Системные настройки ---
 export interface SystemSettings {
   id: 'ai_config';
-  activeModel: AIModel;
-  ocrModel: 'gemini' | 'google-vision';
-  manualMode: boolean;
   freeMode: boolean;
+  costGeneration: number;      // default: 1
   rateLimitPerHour: number;
-  referralPartnerPercent: number;   // default: 15
-  referralNewUserPercent: number;   // default: 10
-  costWritingText: number;          // default: 1
-  costWritingPhoto: number;         // default: 1.5
-  costSpeaking: number;             // default: 2
+  referralPartnerPercent: number;
+  referralNewUserPercent: number;
   adminTelegramId?: string;
 }
 
@@ -126,20 +94,18 @@ export interface Payment {
 }
 
 // --- API типы ---
-export interface CheckRequest {
+export interface GenerationRequest {
   userId: string;
-  category: CheckCategory;
-  type: CheckType;
-  text?: string;
-  audioBase64?: string;
+  prompt: string;
   imageBase64?: string;
-  initData?: string;   // Telegram WebApp initData
+  initData?: string;
 }
 
-export interface CheckResponse {
+export interface GenerationResponse {
   success: boolean;
-  checkId?: string;
-  result?: CheckResult;
+  generationId?: string;
+  status?: GenerationStatus;
+  result?: GenerationResult;
   error?: string;
   coinsRemaining?: number;
 }

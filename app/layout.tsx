@@ -3,7 +3,7 @@ import Script from 'next/script'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'EssayAI',
+  title: 'TaskCheck',
   description: 'AI-проверка эссе и Speaking по IELTS, TOEFL, ЕГЭ, ОГЭ',
 }
 

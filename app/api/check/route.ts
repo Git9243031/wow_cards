@@ -1,28 +1,19 @@
 // =============================================================================
-// POST /api/check — AI-проверка эссе или speaking
-// Порядок: верификация → проверка баланса → списание → AI → сохранение
+// POST /api/check — Создание заявки на генерацию карточки товара
+// Порядок: верификация → проверка баланса/trial → списание → сохранение → уведомление admin
 // =============================================================================
 import { NextRequest, NextResponse } from 'next/server'
+import sharp from 'sharp'
 import { adminDb } from '@/lib/firebase/admin'
 import { verifyTelegramInitData } from '@/lib/telegram/verify'
-import { getAiConfig, getActiveModel, isManualMode } from '@/lib/ai/router'
-import { getPrompt } from '@/lib/ai/prompts'
-import { checkWritingWithGPT, transcribeAudioWithWhisper } from '@/lib/ai/openai'
-import { checkWritingWithGemini, extractTextFromImageWithGemini } from '@/lib/ai/gemini'
-import { notifyManualReview, notifyCheckComplete } from '@/lib/bot/notifications'
-import type { CheckResult } from '@/lib/ai/openai'
+import { notifyNewGeneration } from '@/lib/bot/notifications'
 
-// Стоимость проверок по типу
-const COSTS: Record<string, number> = {
-  writing_text:  1,
-  writing_photo: 1.5,
-  speaking:      2,
-}
+const GENERATION_COST = 1
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
-    const { initData, category, type, inputType, text, audioBase64, imageBase64, audioFilename } = body
+    const { initData, prompt, imageBase64 } = body
 
     // 1. Верификация пользователя
     const tgUser = verifyTelegramInitData(initData)
@@ -31,100 +22,63 @@ export async function POST(req: NextRequest) {
     }
     const userId = String(tgUser.id)
 
-    // 2. Стоимость
-    const costKey  = type === 'speaking' ? 'speaking' : `writing_${inputType}`
-    const cost     = COSTS[costKey] ?? 1
-    const aiConfig = await getAiConfig()
-
-    // 3. Списание монет (если не freeMode)
-    if (!aiConfig.freeMode) {
-      const deducted = await deductCoins(userId, cost, category, type)
-      if (!deducted) {
-        return NextResponse.json({ error: 'Insufficient balance' }, { status: 402 })
-      }
+    // 2. Валидация входных данных
+    if (!prompt?.trim()) {
+      return NextResponse.json({ error: 'Prompt is required' }, { status: 400 })
+    }
+    if (!imageBase64) {
+      return NextResponse.json({ error: 'Image is required' }, { status: 400 })
     }
 
-    // 4. Создаём запись проверки со статусом pending
-    const checkRef = adminDb.collection('checks').doc()
-    await checkRef.set({
+    // 3. Проверка баланса и trial — списание монеток
+    const charged = await chargeUser(userId, GENERATION_COST)
+    if (!charged) {
+      return NextResponse.json({ error: 'Insufficient balance' }, { status: 402 })
+    }
+
+    // 4. Оптимизация фото: авторотация + ресайз до 1200px + JPEG 75%
+    const imagePreview = await sharp(Buffer.from(imageBase64, 'base64'))
+      .rotate()
+      .resize({ width: 1200, withoutEnlargement: true })
+      .jpeg({ quality: 75 })
+      .toBuffer()
+      .then((b) => b.toString('base64'))
+      .catch(() => imageBase64.slice(0, 700000))
+
+    // 5. Создаём запись генерации
+    const genRef = adminDb.collection('checks').doc()
+    await genRef.set({
       userId,
-      category,
-      type,
-      inputType,
-      inputText:  text   ?? null,
-      audioUrl:   null,
-      imageUrl:   null,
-      result:     null,
-      coinsSpent: aiConfig.freeMode ? 0 : cost,
-      aiModel:    aiConfig.activeModel,
-      status:     'pending',
-      createdAt:  new Date(),
+      prompt:       prompt.trim(),
+      imagePreview,
+      result:       null,
+      coinsSpent:   GENERATION_COST,
+      status:       'manual_review',
+      createdAt:    new Date(),
+      completedAt:  null,
+      errorMessage: null,
     })
-    const checkId = checkRef.id
+    const checkId = genRef.id
 
-    // 5. Manual mode — не запускаем AI
-    if (await isManualMode()) {
-      await checkRef.update({ status: 'manual_review' })
-      await notifyManualReview({ checkId, userId, category, type, inputType, text })
-      return NextResponse.json({ checkId, status: 'manual_review' })
-    }
+    // 6. Уведомляем администратора
+    notifyNewGeneration({ checkId, userId, prompt: prompt.trim() }).catch(() => {})
 
-    // 6. Обработка входных данных
-    await checkRef.update({ status: 'processing' })
-
-    let textToCheck = text ?? ''
-
-    if (inputType === 'photo' && imageBase64) {
-      const extracted = await extractTextFromImageWithGemini(imageBase64)
-      textToCheck = extracted
-      await checkRef.update({ inputText: extracted })
-    }
-
-    if (type === 'speaking' && audioBase64) {
-      const audioBuffer = Buffer.from(audioBase64, 'base64')
-      const fname       = audioFilename ?? `audio_${checkId}.webm`
-      const transcribed = await transcribeAudioWithWhisper(audioBuffer, fname)
-      textToCheck = transcribed
-      await checkRef.update({ inputText: transcribed })
-    }
-
-    // 7. AI-проверка
-    const prompt  = await getPrompt(category, type)
-    const model   = await getActiveModel()
-    let result: CheckResult
-
-    if (model === 'gemini-1.5-pro') {
-      result = await checkWritingWithGemini(textToCheck, prompt)
-    } else {
-      result = await checkWritingWithGPT(textToCheck, prompt)
-    }
-
-    // 8. Сохраняем результат
-    await checkRef.update({
-      result,
-      status:   'done',
-      aiModel:  model,
-    })
-
-    // 9. Уведомляем пользователя через бот
-    await notifyCheckComplete(userId, checkId, result.score, result.maxScore)
-
-    return NextResponse.json({ checkId, status: 'done', result })
+    return NextResponse.json({ checkId, status: 'manual_review' })
   } catch (error) {
-    console.error('[/api/check]', error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    const message = error instanceof Error ? error.message : String(error)
+    console.error('[/api/check]', message)
+    return NextResponse.json(
+      { error: process.env.NODE_ENV === 'development' ? message : 'Internal server error' },
+      { status: 500 },
+    )
   }
 }
 
 // ---------------------------------------------------------------------------
-// Списание монет через Firestore-транзакцию (ledger-паттерн)
+// Списание через Firestore-транзакцию (ledger-паттерн)
+// Если trialUsed=false — первая генерация бесплатно (trial)
 // ---------------------------------------------------------------------------
-async function deductCoins(
-  userId:      string,
-  cost:        number,
-  category:    string,
-  type:        string,
-): Promise<boolean> {
+async function chargeUser(userId: string, cost: number): Promise<boolean> {
   try {
     await adminDb.runTransaction(async (tx) => {
       const userRef  = adminDb.collection('users').doc(userId)
@@ -132,6 +86,20 @@ async function deductCoins(
 
       if (!userSnap.exists) throw new Error('User not found')
       const user = userSnap.data()!
+
+      // Trial: первая генерация бесплатно
+      if (!user.trialUsed) {
+        tx.update(userRef, { trialUsed: true })
+        tx.set(adminDb.collection('transactions').doc(), {
+          userId,
+          type:        'trial',
+          amount:      0,
+          description: 'Первая генерация карточки (бесплатно)',
+          adminId:     null,
+          createdAt:   new Date(),
+        })
+        return
+      }
 
       if (user.balance < cost) throw new Error('Insufficient balance')
 
@@ -144,9 +112,8 @@ async function deductCoins(
         userId,
         type:        'spend',
         amount:      -cost,
-        description: `Проверка ${category.toUpperCase()} ${type}`,
+        description: 'Генерация карточки товара',
         adminId:     null,
-        metadata:    { category, type },
         createdAt:   new Date(),
       })
     })

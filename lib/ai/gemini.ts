@@ -42,14 +42,14 @@ export async function checkWritingWithGemini(
   return JSON.parse(raw) as CheckResult
 }
 
-export async function extractTextFromImageWithGemini(imageBase64: string): Promise<string> {
+export async function extractTextFromImageWithGemini(imageBase64: string, mimeType = 'image/jpeg'): Promise<string> {
   const model = getGenAI().getGenerativeModel({ model: 'gemini-1.5-pro' })
 
   const result = await model.generateContent([
     {
       inlineData: {
-        mimeType: 'image/jpeg',
-        data:     imageBase64,
+        mimeType,
+        data: imageBase64,
       },
     },
     {

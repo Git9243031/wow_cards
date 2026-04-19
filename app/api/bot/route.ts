@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
 // GET — проверка что webhook работает
 export async function GET() {
   return NextResponse.json({
-    status: 'EssayAI Bot webhook is active',
+    status: 'TaskCheck Bot webhook is active',
     timestamp: new Date().toISOString(),
   });
 }
