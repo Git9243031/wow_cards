@@ -21,8 +21,10 @@ export async function POST(req: NextRequest) {
       maxAge:   60 * 60 * 24 * 7,
     })
     return res
-  } catch {
-    return NextResponse.json({ error: 'Invalid token' }, { status: 401 })
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e)
+    console.error('[admin/session]', msg)
+    return NextResponse.json({ error: 'Invalid token', detail: msg }, { status: 401 })
   }
 }
 
