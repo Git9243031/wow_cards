@@ -16,9 +16,14 @@ export async function POST(req: NextRequest) {
     const { initData, prompt, imageBase64 } = body
 
     // 1. Верификация пользователя
+    const initDataLen = typeof initData === 'string' ? initData.length : 0
     const tgUser = verifyTelegramInitData(initData)
     if (!tgUser) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      console.error('[/api/check] initData invalid. length:', initDataLen, 'preview:', String(initData).slice(0, 80))
+      return NextResponse.json({
+        error: 'Unauthorized',
+        detail: initDataLen === 0 ? 'initData is empty — open via Telegram bot button' : 'invalid or expired initData',
+      }, { status: 401 })
     }
     const userId = String(tgUser.id)
 

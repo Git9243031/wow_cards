@@ -7,13 +7,22 @@ import { getBot } from '@/lib/bot';
 
 // Верификация webhook secret (защита от левых запросов)
 function verifyWebhookSecret(request: NextRequest): boolean {
+  const expectedSecret = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
+  if (!expectedSecret) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.warn('[Webhook] TELEGRAM_WEBHOOK_SECRET is not set, skipping header validation');
+    }
+    return true;
+  }
+
   const secret = request.headers.get('x-telegram-bot-api-secret-token');
-  return secret === process.env.TELEGRAM_WEBHOOK_SECRET;
+  return secret === expectedSecret;
 }
 
 export async function POST(request: NextRequest) {
   // Проверка secret
   if (!verifyWebhookSecret(request)) {
+    console.warn('[Webhook] Secret validation failed');
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

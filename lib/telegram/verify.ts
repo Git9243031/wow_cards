@@ -45,11 +45,21 @@ export function verifyTelegramInitData(initData: string): TelegramUser | null {
       .update(dataCheckString)
       .digest('hex')
 
-    if (expectedHash !== hash) return null
+    const expectedHashBuffer = Buffer.from(expectedHash, 'hex')
+    const receivedHashBuffer = Buffer.from(hash, 'hex')
+    if (
+      expectedHashBuffer.length !== receivedHashBuffer.length
+      || !crypto.timingSafeEqual(expectedHashBuffer, receivedHashBuffer)
+    ) {
+      return null
+    }
 
-    // Проверяем, что данные не устарели (макс. 1 час)
+    // По умолчанию допускаем initData до 24 часов.
+    // Это снижает ложные 401, когда пользователь долго не закрывает Mini App.
     const authDate = Number(params.get('auth_date'))
-    if (Date.now() / 1000 - authDate > 3600) return null
+    const maxAgeSec = Number(process.env.TELEGRAM_INITDATA_MAX_AGE_SEC ?? '86400')
+    if (!Number.isFinite(authDate) || !Number.isFinite(maxAgeSec)) return null
+    if (Date.now() / 1000 - authDate > maxAgeSec) return null
 
     const userParam = params.get('user')
     if (!userParam) return null
